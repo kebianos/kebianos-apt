@@ -1,8 +1,11 @@
-name: Build and Publish APT Repository
+name: Publish APT Repository (Manual .deb Only)
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'manual-debs/**'
+      - '.github/workflows/apt-repo.yml'
   workflow_dispatch:
 
 permissions:
@@ -11,88 +14,24 @@ permissions:
   id-token: write
 
 jobs:
-  build-packages:
-    name: Build Debian Packages
-    runs-on: ubuntu-latest
-    outputs:
-      package-version-desktop: ${{ steps.version-desktop.outputs.version }}
-      package-version-codecs: ${{ steps.version-codecs.outputs.version }}
-    steps:
-      - name: Checkout kebianos-apt (this repo)
-        uses: actions/checkout@v4
-        with:
-          path: kebianos-apt
-
-      - name: Checkout kebianos-desktop-common
-        uses: actions/checkout@v4
-        with:
-          repository: kebianos/kebianos-desktop-common
-          path: kebianos-desktop-common
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Checkout kebianos-meta-codecs
-        uses: actions/checkout@v4
-        with:
-          repository: kebianos/kebianos-meta-codecs
-          path: kebianos-meta-codecs
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y devscripts debhelper dh-make lintian gnupg
-
-      - name: Build kebianos-desktop-common
-        working-directory: kebianos-desktop-common
-        run: |
-          make build-clean
-          ls -la ../*.deb
-
-      - name: Build kebianos-meta-codecs
-        working-directory: kebianos-meta-codecs
-        run: |
-          make build-clean
-          ls -la ../*.deb
-
-      - name: Collect .deb files
-        run: |
-          mkdir -p debs
-          cp kebianos-desktop-common/*.deb debs/
-          cp kebianos-meta-codecs/*.deb debs/
-          ls -la debs/
-
-      - name: Extract package versions
-        id: version-desktop
-        run: |
-          VERSION=$(dpkg-deb -f kebianos-desktop-common/*.deb Version)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Extract package versions
-        id: version-codecs
-        run: |
-          VERSION=$(dpkg-deb -f kebianos-meta-codecs/*.deb Version)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: debs
-          path: debs/*.deb
-          retention-days: 30
-
   publish-repo:
     name: Publish APT Repository
-    needs: build-packages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout kebianos-apt
         uses: actions/checkout@v4
 
-      - name: Download built packages
-        uses: actions/download-artifact@v4
-        with:
-          name: debs
-          path: pool/main
+      - name: Show manual .deb files to publish
+        run: |
+          echo "=== .deb files in manual-debs/ ==="
+          ls -la manual-debs/*.deb 2>/dev/null || echo "  (no .deb files found)"
+          
+          # Copy to pool/main for processing
+          mkdir -p pool/main
+          cp manual-debs/*.deb pool/main/ 2>/dev/null || true
+          
+          echo "=== All .deb files in pool/main ==="
+          ls -la pool/main/
 
       - name: Setup GPG (if signing key provided)
         if: env.GPG_PRIVATE_KEY != ''

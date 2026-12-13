@@ -1,0 +1,8 @@
+# Este archivo mantiene el directorio en git
+# Coloca aquí archivos .deb para incluirlos en el repo APT
+# Ejemplo:
+#   cp mi-paquete_1.0_all.deb manual-debs/
+#   git add manual-debs/mi-paquete_1.0_all.deb
+#   git commit -m "Add mi-paquete manual"
+#   git push
+# El workflow lo incluirá automáticamente en el próximo build
