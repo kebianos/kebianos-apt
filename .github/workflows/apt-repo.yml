@@ -1,0 +1,184 @@
+name: Build and Publish APT Repository
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-packages:
+    name: Build Debian Packages
+    runs-on: ubuntu-latest
+    outputs:
+      package-version-desktop: ${{ steps.version-desktop.outputs.version }}
+      package-version-codecs: ${{ steps.version-codecs.outputs.version }}
+    steps:
+      - name: Checkout kebianos-apt (this repo)
+        uses: actions/checkout@v4
+        with:
+          path: kebianos-apt
+
+      - name: Checkout kebianos-desktop-common
+        uses: actions/checkout@v4
+        with:
+          repository: kebianos/kebianos-desktop-common
+          path: kebianos-desktop-common
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout kebianos-meta-codecs
+        uses: actions/checkout@v4
+        with:
+          repository: kebianos/kebianos-meta-codecs
+          path: kebianos-meta-codecs
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y devscripts debhelper dh-make lintian gnupg
+
+      - name: Build kebianos-desktop-common
+        working-directory: kebianos-desktop-common
+        run: |
+          make build-clean
+          ls -la ../*.deb
+
+      - name: Build kebianos-meta-codecs
+        working-directory: kebianos-meta-codecs
+        run: |
+          make build-clean
+          ls -la ../*.deb
+
+      - name: Collect .deb files
+        run: |
+          mkdir -p debs
+          cp kebianos-desktop-common/*.deb debs/
+          cp kebianos-meta-codecs/*.deb debs/
+          ls -la debs/
+
+      - name: Extract package versions
+        id: version-desktop
+        run: |
+          VERSION=$(dpkg-deb -f kebianos-desktop-common/*.deb Version)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Extract package versions
+        id: version-codecs
+        run: |
+          VERSION=$(dpkg-deb -f kebianos-meta-codecs/*.deb Version)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: debs/*.deb
+          retention-days: 30
+
+  publish-repo:
+    name: Publish APT Repository
+    needs: build-packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout kebianos-apt
+        uses: actions/checkout@v4
+
+      - name: Download built packages
+        uses: actions/download-artifact@v4
+        with:
+          name: debs
+          path: pool/main
+
+      - name: Setup GPG (if signing key provided)
+        if: env.GPG_PRIVATE_KEY != ''
+        run: |
+          echo "${GPG_PRIVATE_KEY}" | gpg --import --batch --yes
+          echo "${GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --sign --armor --detach-sig /dev/null 2>/dev/null || true
+
+      - name: Generate APT repository metadata
+        run: |
+          cd pool/main
+          
+          # Generate Packages file
+          dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz
+          dpkg-scanpackages . /dev/null > Packages
+          
+          # Generate Release file
+          cat > Release <<EOF
+Origin: KebianOS
+Label: KebianOS APT Repository
+Suite: trixie
+Version: 13.0
+Codename: trixie
+Architectures: all amd64
+Components: main
+Description: KebianOS custom packages for Debian 13 (trixie)
+Date: $(date -Ru)
+EOF
+          
+          # Add hashes to Release
+          for f in Packages Packages.gz; do
+            if [ -f "$f" ]; then
+              SIZE=$(wc -c < "$f")
+              MD5=$(md5sum "$f" | cut -d' ' -f1)
+              SHA256=$(sha256sum "$f" | cut -d' ' -f1)
+              echo " $MD5 $SIZE $f" >> Release
+            fi
+          done
+          
+          # Sign Release if GPG key available
+          if gpg --list-secret-keys | grep -q "sec"; then
+            gpg --batch --yes --pinentry-mode loopback \
+                --passphrase "${GPG_PASSPHRASE}" \
+                --clearsign -o InRelease Release
+            gpg --batch --yes --pinentry-mode loopback \
+                --passphrase "${GPG_PASSPHRASE}" \
+                -abs -o Release.gpg Release
+          fi
+
+      - name: Copy dists structure
+        run: |
+          mkdir -p dists/trixie/main/binary-all
+          cp pool/main/Packages* dists/trixie/main/binary-all/
+          cp pool/main/Release* dists/trixie/
+          
+          # Also create binary-amd64 symlink for compatibility
+          ln -sf ../binary-all dists/trixie/main/binary-amd64
+
+      - name: Create simple index.html
+        run: |
+          cat > index.html <<'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head><title>KebianOS APT Repository</title></head>
+          <body>
+          <h1>KebianOS APT Repository</h1>
+          <p>Add to your sources.list:</p>
+          <pre>deb [signed-by=/usr/share/keyrings/kebianos-archive-keyring.gpg] https://kebianos.github.io/kebianos-apt/ trixie main</pre>
+          <p>Or without signing (not recommended):</p>
+          <pre>deb [trusted=yes] https://kebianos.github.io/kebianos-apt/ trixie main</pre>
+          <h2>Packages</h2>
+          <ul>
+          <li><a href="pool/main/">Pool</a></li>
+          <li><a href="dists/trixie/">Dists</a></li>
+          </ul>
+          </body>
+          </html>
+          EOF
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
