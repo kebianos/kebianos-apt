@@ -21,33 +21,32 @@ jobs:
       - name: Checkout kebianos-apt
         uses: actions/checkout@v4
 
-      - name: Show manual .deb files to publish
+      - name: Show manual .deb files
         run: |
           echo "=== .deb files in manual-debs/ ==="
-          ls -la manual-debs/*.deb 2>/dev/null || echo "  (no .deb files found)"
-          
-          # Copy to pool/main for processing
+          ls -la manual-debs/*.deb 2>/dev/null || echo "  (none)"
           mkdir -p pool/main
           cp manual-debs/*.deb pool/main/ 2>/dev/null || true
-          
           echo "=== All .deb files in pool/main ==="
           ls -la pool/main/
 
-      - name: Setup GPG (if signing key provided)
-        if: env.GPG_PRIVATE_KEY != ''
+      - name: Setup GPG (if secrets provided)
+        if: env.GPG_PRIVATE_KEY != '' && env.GPG_PASSPHRASE != ''
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          echo "${GPG_PRIVATE_KEY}" | gpg --import --batch --yes
-          echo "${GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --sign --armor --detach-sig /dev/null 2>/dev/null || true
+          echo "$GPG_PRIVATE_KEY" | gpg --import --batch --yes
+          echo "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --sign --armor --detach-sig /dev/null 2>/dev/null || true
 
       - name: Generate APT repository metadata
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           cd pool/main
-          
-          # Generate Packages file
           dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz
           dpkg-scanpackages . /dev/null > Packages
           
-          # Generate Release file
           cat > Release <<EOF
 Origin: KebianOS
 Label: KebianOS APT Repository
@@ -60,7 +59,6 @@ Description: KebianOS custom packages for Debian 13 (trixie)
 Date: $(date -Ru)
 EOF
           
-          # Add hashes to Release
           for f in Packages Packages.gz; do
             if [ -f "$f" ]; then
               SIZE=$(wc -c < "$f")
@@ -70,13 +68,13 @@ EOF
             fi
           done
           
-          # Sign Release if GPG key available
+          # Sign if GPG key available
           if gpg --list-secret-keys | grep -q "sec"; then
             gpg --batch --yes --pinentry-mode loopback \
-                --passphrase "${GPG_PASSPHRASE}" \
+                --passphrase "${GPG_PASSPHRASE:-}" \
                 --clearsign -o InRelease Release
             gpg --batch --yes --pinentry-mode loopback \
-                --passphrase "${GPG_PASSPHRASE}" \
+                --passphrase "${GPG_PASSPHRASE:-}" \
                 -abs -o Release.gpg Release
           fi
 
@@ -85,11 +83,9 @@ EOF
           mkdir -p dists/trixie/main/binary-all
           cp pool/main/Packages* dists/trixie/main/binary-all/
           cp pool/main/Release* dists/trixie/
-          
-          # Also create binary-amd64 symlink for compatibility
           ln -sf ../binary-all dists/trixie/main/binary-amd64
 
-      - name: Create simple index.html
+      - name: Create index.html
         run: |
           cat > index.html <<'EOF'
           <!DOCTYPE html>
@@ -97,15 +93,10 @@ EOF
           <head><title>KebianOS APT Repository</title></head>
           <body>
           <h1>KebianOS APT Repository</h1>
-          <p>Add to your sources.list:</p>
           <pre>deb [signed-by=/usr/share/keyrings/kebianos-archive-keyring.gpg] https://kebianos.github.io/kebianos-apt/ trixie main</pre>
-          <p>Or without signing (not recommended):</p>
+          <p>Or without signing:</p>
           <pre>deb [trusted=yes] https://kebianos.github.io/kebianos-apt/ trixie main</pre>
-          <h2>Packages</h2>
-          <ul>
-          <li><a href="pool/main/">Pool</a></li>
-          <li><a href="dists/trixie/">Dists</a></li>
-          </ul>
+          <ul><li><a href="pool/main/">Pool</a></li><li><a href="dists/trixie/">Dists</a></li></ul>
           </body>
           </html>
           EOF
@@ -119,5 +110,4 @@ EOF
           path: .
 
       - name: Deploy to GitHub Pages
-        id: deployment
         uses: actions/deploy-pages@v4
