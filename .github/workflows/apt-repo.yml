@@ -46,17 +46,19 @@ jobs:
             echo "Label: KebianOS APT Repository"
             echo "Suite: stable"
             echo "Codename: stable"
+            echo "Version: 1.0"
             echo "Architectures: amd64"
             echo "Components: main"
             echo "Description: Official KebianOS APT repository"
             echo "Date: $(date -Ru)"
+            echo "Acquire-By-Hash: yes"
             echo ""
             echo "MD5Sum:"
             for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
               if [ -f "$f" ]; then
                 md5=$(md5sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
-                echo " $md5 $size $f"
+                printf " %s %6d %s\n" "$md5" "$size" "$f"
               fi
             done
             echo ""
@@ -65,7 +67,7 @@ jobs:
               if [ -f "$f" ]; then
                 sha=$(sha256sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
-                echo " $sha $size $f"
+                printf " %s %6d %s\n" "$sha" "$size" "$f"
               fi
             done
             echo ""
@@ -74,7 +76,7 @@ jobs:
               if [ -f "$f" ]; then
                 sha=$(sha512sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
-                echo " $sha $size $f"
+                printf " %s %6d %s\n" "$sha" "$size" "$f"
               fi
             done
           } > Release
