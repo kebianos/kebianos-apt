@@ -40,7 +40,7 @@ jobs:
 
       - name: Generate Release file
         run: |
-          cat > dists/stable/Release << 'EOF'
+          cat > dists/stable/Release << 'HEREDOC'
 Origin: KebianOS
 Label: KebianOS APT Repository
 Suite: stable
@@ -49,7 +49,7 @@ Architectures: amd64
 Components: main
 Description: Official KebianOS APT repository
 Date: $(date -Ru)
-EOF
+HEREDOC
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
