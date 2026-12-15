@@ -49,7 +49,7 @@ jobs:
             echo "Components: main"
             echo "Description: Official KebianOS APT repository"
             echo "Date: $(date -Ru)"
-            echo "Acquire-By-Hash: yes"
+
             echo ""
             echo "MD5Sum:"
             for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
