@@ -38,48 +38,50 @@ jobs:
           dpkg-scanpackages pool/main /dev/null > dists/stable/main/binary-amd64/Packages
           gzip -9c dists/stable/main/binary-amd64/Packages > dists/stable/main/binary-amd64/Packages.gz
 
-      - name: Generate Release file with hashes
+      - name: Generate Release file with apt-ftparchive
         run: |
+          cat > apt-ftparchive.conf << 'EOF'
+          Dir {
+              ArchiveDir ".";
+              CacheDir ".";
+          };
+
+          TreeDefault {
+              Directory "pool/";
+              Packages "dists/stable/main/binary-amd64/Packages";
+          };
+
+          BinDirectory "pool/main" {
+              Packages "dists/stable/main/binary-amd64/Packages";
+          };
+
+          Default {
+              Packages {
+                  Extensions ".deb";
+                  Compress ". gzip";
+              };
+              Contents {
+                  Compress "gzip";
+              };
+          };
+          EOF
+
+          apt-ftparchive generate apt-ftparchive.conf
+
+          # Add metadata to Release
           cd dists/stable
-          {
-            echo "Origin: KebianOS"
-            echo "Label: KebianOS APT Repository"
-            echo "Suite: stable"
-            echo "Codename: stable"
-            echo "Version: 1.0"
-            echo "Architectures: amd64"
-            echo "Components: main"
-            echo "Description: Official KebianOS APT repository"
-            echo "Date: $(date -Ru)"
-            echo "Acquire-By-Hash: yes"
-            echo ""
-            echo "MD5Sum:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
-              if [ -f "$f" ]; then
-                md5=$(md5sum "$f" | cut -d' ' -f1)
-                size=$(wc -c < "$f")
-                printf " %s %6d %s\n" "$md5" "$size" "$f"
-              fi
-            done
-            echo ""
-            echo "SHA256:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
-              if [ -f "$f" ]; then
-                sha=$(sha256sum "$f" | cut -d' ' -f1)
-                size=$(wc -c < "$f")
-                printf " %s %6d %s\n" "$sha" "$size" "$f"
-              fi
-            done
-            echo ""
-            echo "SHA512:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
-              if [ -f "$f" ]; then
-                sha=$(sha512sum "$f" | cut -d' ' -f1)
-                size=$(wc -c < "$f")
-                printf " %s %6d %s\n" "$sha" "$size" "$f"
-              fi
-            done
-          } > Release
+          cat >> Release << 'EOF'
+Origin: KebianOS
+Label: KebianOS APT Repository
+Suite: stable
+Codename: stable
+Version: 1.0
+Architectures: amd64
+Components: main
+Description: Official KebianOS APT repository
+Date: $(date -Ru)
+Acquire-By-Hash: yes
+EOF
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
