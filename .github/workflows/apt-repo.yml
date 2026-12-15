@@ -1,0 +1,71 @@
+name: Build & Deploy APT Repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pool/**/*.deb'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg
+
+      - name: Import GPG private key
+        run: |
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import --batch --yes
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+
+      - name: Generate Packages & Packages.gz
+        run: |
+          mkdir -p dists/stable/main/binary-amd64
+          dpkg-scanpackages pool/main /dev/null > dists/stable/main/binary-amd64/Packages
+          gzip -9c dists/stable/main/binary-amd64/Packages > dists/stable/main/binary-amd64/Packages.gz
+
+      - name: Generate Release file
+        run: |
+          cat > dists/stable/Release << 'EOF'
+Origin: KebianOS
+Label: KebianOS APT Repository
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Official KebianOS APT repository
+Date: $(date -Ru)
+EOF
+
+      - name: Sign Release (InRelease & Release.gpg)
+        run: |
+          gpg --default-key "${{ secrets.GPG_KEY_ID }}" --clearsign -o dists/stable/InRelease dists/stable/Release
+          gpg --default-key "${{ secrets.GPG_KEY_ID }}" -abs -o dists/stable/Release.gpg dists/stable/Release
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+
+      - name: Copy public key to repo root
+        run: |
+          gpg --export -a "${{ secrets.GPG_KEY_ID }}" > key.gpg
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./
+          destination_dir: /
+          keep_files: false
