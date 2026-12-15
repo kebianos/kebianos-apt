@@ -51,6 +51,15 @@ jobs:
             echo "Description: Official KebianOS APT repository"
             echo "Date: $(date -Ru)"
             echo ""
+            echo "MD5Sum:"
+            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+              if [ -f "$f" ]; then
+                md5=$(md5sum "$f" | cut -d' ' -f1)
+                size=$(wc -c < "$f")
+                echo " $md5 $size $f"
+              fi
+            done
+            echo ""
             echo "SHA256:"
             for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
               if [ -f "$f" ]; then
