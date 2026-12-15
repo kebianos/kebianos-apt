@@ -40,16 +40,16 @@ jobs:
 
       - name: Generate Release file
         run: |
-          cat > dists/stable/Release << 'HEREDOC'
-Origin: KebianOS
-Label: KebianOS APT Repository
-Suite: stable
-Codename: stable
-Architectures: amd64
-Components: main
-Description: Official KebianOS APT repository
-Date: $(date -Ru)
-HEREDOC
+          {
+            echo "Origin: KebianOS"
+            echo "Label: KebianOS APT Repository"
+            echo "Suite: stable"
+            echo "Codename: stable"
+            echo "Architectures: amd64"
+            echo "Components: main"
+            echo "Description: Official KebianOS APT repository"
+            echo "Date: $(date -Ru)"
+          } > dists/stable/Release
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
