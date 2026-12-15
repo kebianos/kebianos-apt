@@ -38,8 +38,9 @@ jobs:
           dpkg-scanpackages pool/main /dev/null > dists/stable/main/binary-amd64/Packages
           gzip -9c dists/stable/main/binary-amd64/Packages > dists/stable/main/binary-amd64/Packages.gz
 
-      - name: Generate Release file
+      - name: Generate Release file with hashes
         run: |
+          cd dists/stable
           {
             echo "Origin: KebianOS"
             echo "Label: KebianOS APT Repository"
@@ -49,7 +50,25 @@ jobs:
             echo "Components: main"
             echo "Description: Official KebianOS APT repository"
             echo "Date: $(date -Ru)"
-          } > dists/stable/Release
+            echo ""
+            echo "SHA256:"
+            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+              if [ -f "$f" ]; then
+                sha=$(sha256sum "$f" | cut -d' ' -f1)
+                size=$(wc -c < "$f")
+                echo " $sha $size $f"
+              fi
+            done
+            echo ""
+            echo "SHA512:"
+            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+              if [ -f "$f" ]; then
+                sha=$(sha512sum "$f" | cut -d' ' -f1)
+                size=$(wc -c < "$f")
+                echo " $sha $size $f"
+              fi
+            done
+          } > Release
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
