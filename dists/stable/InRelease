@@ -1,0 +1,40 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: KebianOS
+Label: KebianOS APT Repository
+Suite: stable
+Codename: stable
+Version: 1.0
+Architectures: amd64
+Components: main
+Description: Official KebianOS APT repository
+Date: Tue, 15 Dec 2026 22:36:42 +0000
+
+MD5Sum:
+ d23193d2a02ec77109a6ae9822d11f9c    721 main/binary-amd64/Packages
+ ec5b469f6b8861b14a77cc4c309a6c8c    475 main/binary-amd64/Packages.gz
+
+SHA256:
+ 8e264c789f7e3a1e5ca29b0b0fb522a0972df51f1d89596123e0ddfaf8237343    721 main/binary-amd64/Packages
+ 121a68875f5d0c9ee4fd05e64e77919e1697c797f7883456d41412bbd678ebe6    475 main/binary-amd64/Packages.gz
+
+SHA512:
+ 83057f675bdac352572ed4c0baba287b09d16d26a4ee57d2f152443ea10d780b1318296c7b8320082a9496b53c5a729fa55c3b04827d40cd05d5395543e0ac37    721 main/binary-amd64/Packages
+ 679d5190519de2f178adeab8bc07b9b4adf7746c217139519905d9b86aae702818221c271cfce39ea3e31330ed6ff3a470d27115aaa1e6fe11260e40a81ae8ac    475 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEAygEXLehZYZmPWNrHRXGNrJAlxwFAmshwQEACgkQHRXGNrJA
+lxzhXxAAmuKY7r3t7Y0zijTzSIEaJLvCaSXKiyzqcTm3taDKfpe1mJoO0wVVDAWx
+r/NZWm2Rw7BIg/LR8mVbDKI9bQPSkyQjEef73Q2J0230iNEqBDB8XcebK17WToQq
+Q2yyeGDrtf3MT3MoTFB5YaVgGlFZwQnGAx4qgdWGIchcxE3okMnJvhr4f8vLSvfE
+I901PNgc+8ts+FRYgTra0EVZjymmpiYxQTZYhfp/knVve6IWpOqvLFwUWm65IcgJ
+q4eput5c0ic3qmcGkwXosaY6ShO3lKsqsQd99zVFMoZMGiYWCZqc+qD6X3tSNjtJ
+JS3YZDy0euUow17sFVZvPymV9GYPJ3CCi/y2dI2R1GiwhcgbUCy2VPosKPxbVFu+
+v7wyt7ICCDaZkK3wioYMz0NFnYwMdB5B1Y6uxqf+EYQtyOZC1Mg6PTdEkKf6t6VW
+Wiq8iPkkqcGDxRWIfV5ABsWZUi7Rog4XeFq99P0D+LHjCKaTKnPtv+GaKumIOgjU
+M9ZwMVTz20DbWhnyXA+gKpwDbU0AI0YCpsQTs8Zp9XFLPsGjIunB7eIdOOZ8Hk8d
+A6pam7Z3pBmcmmVzna04eg0fxbFM46vHlh+hts4iqXyXIfq+rnhdFrASVdGXBQga
+8W8BbOyk9iJO4YtNtCKknj4YwmQJeMNb/XlQMg+rrGebFbkEq0E=
+=jbmU
+-----END PGP SIGNATURE-----
