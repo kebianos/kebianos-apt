@@ -6,16 +6,16 @@ Version: 1.0
 Architectures: all
 Components: main
 Description: Official KebianOS APT repository
-Date: Thu, 17 Dec 2026 23:09:49 +0000
+Date: Thu, 17 Dec 2026 23:49:18 +0000
 
 MD5Sum:
  e939c5eb2e244cc4cbace1d48c450a36 721 main/binary-all/Packages
- 12d8175089777dac47628224928d4bbf 475 main/binary-all/Packages.gz
+ eef90d3ab48932cad8eef88c345e994e 475 main/binary-all/Packages.gz
 
 SHA256:
  016835f8d3fe8600c739e016b45b7efd9fcccbf5ddeb8bacf4f7f1296dd090c4 721 main/binary-all/Packages
- 8e1db10107758b4234282f8cd6a446cd8efe04711b4a29bdacff35513348ddf0 475 main/binary-all/Packages.gz
+ d9820e8e96779f86ed7f74bacc13fd8876474964a80ee33926152b921fee64ee 475 main/binary-all/Packages.gz
 
 SHA512:
  74e8c39416bf519f6f4f585d5fc602e0c236a90bdc7394383b02b8a2c8f2b9460dcef0c089b8c524626af174e57d8005f1d12e73288c311a39159cc98d84b716 721 main/binary-all/Packages
- 13296246a1e8704f9dd489325e734e6525f27ce505b2a6de07d948a2136317158e0da66ead25a12362ee4fe0112aa66b15c919ddb21b9ab39856637149a63341 475 main/binary-all/Packages.gz
+ 246733736b373ae6439f8d9dce6dd5b112d3f1654a2e15a59919db0179f39ec39168de375bacc3966eafa67b726473cafbd56f0eefd9953f4fad84b186fc6e45 475 main/binary-all/Packages.gz
