@@ -32,27 +32,27 @@ jobs:
 
       - name: Generate Packages & Packages.gz
         run: |
-          mkdir -p dists/stable/main/binary-amd64
-          dpkg-scanpackages pool/main /dev/null > dists/stable/main/binary-amd64/Packages
-          gzip -9c dists/stable/main/binary-amd64/Packages > dists/stable/main/binary-amd64/Packages.gz
+          mkdir -p dists/penguin/main/binary-all
+          dpkg-scanpackages pool/main /dev/null > dists/penguin/main/binary-all/Packages
+          gzip -9c dists/penguin/main/binary-all/Packages > dists/penguin/main/binary-all/Packages.gz
 
       - name: Generate Release file with hashes
         run: |
-          cd dists/stable
+          cd dists/penguin
           {
             echo "Origin: KebianOS"
             echo "Label: KebianOS APT Repository"
-            echo "Suite: stable"
-            echo "Codename: stable"
+            echo "Suite: penguin"
+            echo "Codename: penguin"
             echo "Version: 1.0"
-            echo "Architectures: amd64"
+            echo "Architectures: all"
             echo "Components: main"
             echo "Description: Official KebianOS APT repository"
             echo "Date: $(date -Ru)"
 
             echo ""
             echo "MD5Sum:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+            for f in main/binary-all/Packages main/binary-all/Packages.gz; do
               if [ -f "$f" ]; then
                 md5=$(md5sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
@@ -61,7 +61,7 @@ jobs:
             done
             echo ""
             echo "SHA256:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+            for f in main/binary-all/Packages main/binary-all/Packages.gz; do
               if [ -f "$f" ]; then
                 sha=$(sha256sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
@@ -70,7 +70,7 @@ jobs:
             done
             echo ""
             echo "SHA512:"
-            for f in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+            for f in main/binary-all/Packages main/binary-all/Packages.gz; do
               if [ -f "$f" ]; then
                 sha=$(sha512sum "$f" | cut -d' ' -f1)
                 size=$(wc -c < "$f")
@@ -81,8 +81,8 @@ jobs:
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
-          gpg --default-key "${{ secrets.GPG_KEY_ID }}" --digest-algo SHA256 --clearsign -o dists/stable/InRelease dists/stable/Release
-          gpg --default-key "${{ secrets.GPG_KEY_ID }}" -abs -o dists/stable/Release.gpg dists/stable/Release
+          gpg --batch --pinentry-mode loopback --default-key "${{ secrets.GPG_KEY_ID }}" --digest-algo SHA256 --clearsign -o dists/penguin/InRelease dists/penguin/Release
+          gpg --batch --pinentry-mode loopback --default-key "${{ secrets.GPG_KEY_ID }}" -abs -o dists/penguin/Release.gpg dists/penguin/Release
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
 
