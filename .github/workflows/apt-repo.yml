@@ -81,6 +81,7 @@ jobs:
 
       - name: Sign Release (InRelease & Release.gpg)
         run: |
+          rm -f dists/penguin/InRelease dists/penguin/Release.gpg
           gpg --batch --pinentry-mode loopback --default-key "${{ secrets.GPG_KEY_ID }}" --digest-algo SHA256 --clearsign -o dists/penguin/InRelease dists/penguin/Release
           gpg --batch --pinentry-mode loopback --default-key "${{ secrets.GPG_KEY_ID }}" -abs -o dists/penguin/Release.gpg dists/penguin/Release
         env:
