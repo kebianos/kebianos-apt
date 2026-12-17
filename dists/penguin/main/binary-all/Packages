@@ -1,0 +1,21 @@
+Package: kebianos-apt-repo
+Version: 1.0.0
+Architecture: all
+Maintainer: KebianOS Developers <dev@kebianos.org>
+Installed-Size: 21
+Depends: gpg
+Filename: pool/main/kebianos-apt-repo_1.0.0_all.deb
+Size: 5472
+MD5sum: e97de11638d323e7065728b92fc32af4
+SHA1: 9c5bf36f97464fa7da85cbdf2ed2a99b3d864e07
+SHA256: bc5bb2c8ff6618892bb558dfa4a523805d516d64916d947dda37ab6bc6e5be90
+Section: admin
+Priority: optional
+Homepage: https://github.com/kebianos/kebianos-apt
+Description: APT repository configuration for KebianOS
+ This package configures the KebianOS APT repository by installing
+ the repository source list and the GPG verification key.
+ .
+ The repository provides KebianOS-specific packages for Debian-based
+ distributions.
+

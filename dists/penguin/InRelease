@@ -1,0 +1,40 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: KebianOS
+Label: KebianOS APT Repository
+Suite: penguin
+Codename: penguin
+Version: 1.0
+Architectures: all
+Components: main
+Description: Official KebianOS APT repository
+Date: Thu, 17 Dec 2026 23:09:49 +0000
+
+MD5Sum:
+ e939c5eb2e244cc4cbace1d48c450a36 721 main/binary-all/Packages
+ 12d8175089777dac47628224928d4bbf 475 main/binary-all/Packages.gz
+
+SHA256:
+ 016835f8d3fe8600c739e016b45b7efd9fcccbf5ddeb8bacf4f7f1296dd090c4 721 main/binary-all/Packages
+ 8e1db10107758b4234282f8cd6a446cd8efe04711b4a29bdacff35513348ddf0 475 main/binary-all/Packages.gz
+
+SHA512:
+ 74e8c39416bf519f6f4f585d5fc602e0c236a90bdc7394383b02b8a2c8f2b9460dcef0c089b8c524626af174e57d8005f1d12e73288c311a39159cc98d84b716 721 main/binary-all/Packages
+ 13296246a1e8704f9dd489325e734e6525f27ce505b2a6de07d948a2136317158e0da66ead25a12362ee4fe0112aa66b15c919ddb21b9ab39856637149a63341 475 main/binary-all/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEOYeEKIaeaaqsiIS87XycMFfSnHYFAmska8gACgkQ7XycMFfS
+nHahMQ/8DLOJZ3NIgCDa7pFL4BKf0CKEHPfXLRoN6bJ0yrfBaO+h/0eDOlYBql+G
+x6ZPVN4fp/q+3mMpk5I+swMC8fEFqo/rNCPEz5EoNhDHjEeavBwPck24XQPCqxiU
+jgxnF9sduIwQhrktHJdJc/STQutz5UkrjyvcWIUzlq8U8UktrQUnKbKN4FJhD55k
+JlkZS432WBsGawKSJaQ6cfhJjWEsI/TzRulGN18QtGunwkaesUnbethFjOHfGrjQ
+y9CrXvKc8U82ZF7Jix2GThG2vNzXP1VIyd80RsmPqZHG2FdtcQrfwaeamNO0vo2Z
+DiK9JGO27YjVFi5Igroxh8Zc3ANQVdPtUR8r4Y4ydy0wlFgUxpc8JSZWJS5bpnmd
+V2zS3NpNuQj0yp628onyTvNaSWVjJTXc4VPadmuVSmX80JOT8aLzr3zT93zebfgi
+MuKeCTdim7W0bq6uEYUwsrhU6ZEYlaozZISzSgwnJ2y9Nr8KAzOZIk5d1GkoikD8
+IYmXCsL4v2Oygg/jNETHRaGHgCw2U7Ygg/XG0yGDtcNjO8Tt1ABMDBWOrxqjGrCL
+b+Gz3NxelJ8gqAXRZuvD9XJbojFg12Wgp/Ln1CbScLCJsP7H5kC604159FWi6Rw1
+GdU7Y3JZFH6vXNIp5Z+j3KCsB0CMP5HEr0jqT9pCZ92fRaoJPR4=
+=j4fk
+-----END PGP SIGNATURE-----
