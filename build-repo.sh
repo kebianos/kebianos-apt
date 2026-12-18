@@ -1,68 +1,63 @@
-#!/bin/bash
-# Replica el workflow de GitHub Actions localmente
-# Uso: ./build-repo.sh [GPG_KEY_ID]
+#!/usr/bin/env bash
+# Genera y firma el repositorio APT de KebianOS.
+# Uso: ./build-repo.sh [ID_O_HUELLA_GPG]
+# Ejecutar desde cualquier directorio; se usa la carpeta del script.
 
 set -euo pipefail
 
-REPO_DIR="/home/daniel/Documentos/Proyecto predeterminado/kebianos-apt"
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 GPG_KEY_ID="${1:-A7804D659121CD71}"
+DIST_DIR="$REPO_DIR/dists/penguin"
+INDEX_DIR="$DIST_DIR/main/binary-all"
 
 cd "$REPO_DIR"
 
-echo "=== Limpiando builds anteriores ==="
-rm -rf dists/penguin
+# Comprobar dependencias antes de borrar los índices anteriores.
+for cmd in dpkg-scanpackages gzip gpg md5sum sha256sum sha512sum wc date; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "ERROR: falta el comando $cmd" >&2
+        exit 1
+    fi
+done
 
-echo "=== Generando Packages y Packages.gz ==="
-mkdir -p dists/penguin/main/binary-all
+if [[ ! -d pool/main ]]; then
+    echo "ERROR: no existe pool/main/" >&2
+    exit 1
+fi
 
-# Generar Packages manualmente (evita depender de dpkg-scanpackages)
-DEB_FILE=$(ls pool/main/*.deb | head -1)
-DEB_SIZE=$(wc -c < "$DEB_FILE")
-DEB_MD5=$(md5sum "$DEB_FILE" | cut -d' ' -f1)
-DEB_SHA1=$(sha1sum "$DEB_FILE" | cut -d' ' -f1)
-DEB_SHA256=$(sha256sum "$DEB_FILE" | cut -d' ' -f1)
-DEB_FILENAME=$(basename "$DEB_FILE")
+if ! find pool/main -type f -name '*.deb' -print -quit | grep -q .; then
+    echo "ERROR: no hay paquetes .deb en pool/main/" >&2
+    exit 1
+fi
 
-cat > dists/penguin/main/binary-all/Packages <<EOF
-Package: kebianos-apt-repo
-Version: 1.0.0
-Architecture: all
-Maintainer: KebianOS Developers <dev@kebianos.org>
-Installed-Size: 21
-Depends: gpg
-Filename: pool/main/$DEB_FILENAME
-Size: $DEB_SIZE
-MD5sum: $DEB_MD5
-SHA1: $DEB_SHA1
-SHA256: $DEB_SHA256
-Section: admin
-Priority: optional
-Homepage: https://github.com/kebianos/kebianos-apt
-Description: APT repository configuration for KebianOS
- This package configures the KebianOS APT repository by installing
- the repository source list and the GPG verification key.
- .
- The repository provides KebianOS-specific packages for Debian-based
- distributions.
+if ! gpg --list-secret-keys "$GPG_KEY_ID" >/dev/null 2>&1; then
+    echo "ERROR: no encuentro la clave privada GPG $GPG_KEY_ID" >&2
+    exit 1
+fi
 
-EOF
-gzip -9c dists/penguin/main/binary-all/Packages > dists/penguin/main/binary-all/Packages.gz
+echo "=== Generando índices ==="
+rm -rf -- "$DIST_DIR"
+mkdir -p "$INDEX_DIR"
 
-echo "=== Generando Release con hashes ==="
-cd dists/penguin
+# --multiversion incluye todas las versiones presentes.
+# Filename queda relativo a la raíz del repositorio: pool/main/...
+dpkg-scanpackages --multiversion --arch all pool/main /dev/null \
+    > "$INDEX_DIR/Packages"
 
-md5_packages=$(md5sum main/binary-all/Packages | cut -d' ' -f1)
-size_packages=$(wc -c < main/binary-all/Packages)
-md5_packages_gz=$(md5sum main/binary-all/Packages.gz | cut -d' ' -f1)
-size_packages_gz=$(wc -c < main/binary-all/Packages.gz)
+if [[ ! -s "$INDEX_DIR/Packages" ]]; then
+    echo "ERROR: Packages quedó vacío. Revisa la arquitectura de los .deb." >&2
+    exit 1
+fi
 
-sha256_packages=$(sha256sum main/binary-all/Packages | cut -d' ' -f1)
-sha256_packages_gz=$(sha256sum main/binary-all/Packages.gz | cut -d' ' -f1)
+# -n evita guardar el nombre y la fecha del archivo dentro del gzip.
+gzip -n -9 -c "$INDEX_DIR/Packages" > "$INDEX_DIR/Packages.gz"
 
-sha512_packages=$(sha512sum main/binary-all/Packages | cut -d' ' -f1)
-sha512_packages_gz=$(sha512sum main/binary-all/Packages.gz | cut -d' ' -f1)
+echo "=== Generando Release ==="
+cd "$DIST_DIR"
 
-cat > Release <<EOF
+# No añadir líneas vacías entre los campos de Release.
+{
+    cat <<EOF
 Origin: KebianOS
 Label: KebianOS APT Repository
 Suite: penguin
@@ -71,41 +66,41 @@ Version: 1.0
 Architectures: all
 Components: main
 Description: Official KebianOS APT repository
-Date: $(date -Ru)
-
-MD5Sum:
- $md5_packages $size_packages main/binary-all/Packages
- $md5_packages_gz $size_packages_gz main/binary-all/Packages.gz
-
-SHA256:
- $sha256_packages $size_packages main/binary-all/Packages
- $sha256_packages_gz $size_packages_gz main/binary-all/Packages.gz
-
-SHA512:
- $sha512_packages $size_packages main/binary-all/Packages
- $sha512_packages_gz $size_packages_gz main/binary-all/Packages.gz
+Date: $(LC_ALL=C date -Ru)
 EOF
 
-echo "=== Firmando InRelease y Release.gpg ==="
-gpg --batch --pinentry-mode loopback --default-key "$GPG_KEY_ID" --digest-algo SHA256 --clearsign -o InRelease Release
-gpg --batch --pinentry-mode loopback --default-key "$GPG_KEY_ID" -abs -o Release.gpg Release
+    for algorithm in MD5Sum SHA256 SHA512; do
+        printf '%s:\n' "$algorithm"
+
+        case "$algorithm" in
+            MD5Sum) hash_cmd=md5sum ;;
+            SHA256) hash_cmd=sha256sum ;;
+            SHA512) hash_cmd=sha512sum ;;
+        esac
+
+        for file in main/binary-all/Packages main/binary-all/Packages.gz; do
+            hash="$("$hash_cmd" "$file")"
+            hash="${hash%% *}"
+            size="$(wc -c < "$file")"
+            printf ' %s %s %s\n' "$hash" "$size" "$file"
+        done
+    done
+} > Release
+
+echo "=== Firmando Release ==="
+gpg --batch --yes --local-user "$GPG_KEY_ID" --digest-algo SHA256 \
+    --clearsign --output InRelease Release
+
+gpg --batch --yes --local-user "$GPG_KEY_ID" --digest-algo SHA256 \
+    --armor --detach-sign --output Release.gpg Release
 
 echo "=== Exportando clave pública ==="
-cd "$REPO_DIR"
-gpg --export -a "$GPG_KEY_ID" > key.gpg
+gpg --batch --yes --armor --export "$GPG_KEY_ID" > "$REPO_DIR/key.gpg"
 
 echo "=== Verificando firmas ==="
-gpg --verify dists/penguin/Release.gpg dists/penguin/Release
-gpg --verify dists/penguin/InRelease
+gpg --verify Release.gpg Release
+gpg --verify InRelease
 
-echo ""
-echo "=== DONE ==="
-echo "Repo listo en: $REPO_DIR"
-echo "Para servir localmente: cd $REPO_DIR && python3 -m http.server 8000"
-echo "Luego en /etc/apt/sources.list.d/kebianos.sources:"
-echo "  Types: deb"
-echo "  URIs: http://localhost:8000"
-echo "  Suites: penguin"
-echo "  Components: main"
-echo "  Architectures: all"
-echo "  Signed-By: /usr/share/keyrings/kebianos-apt.gpg"
+echo "=== Listo ==="
+echo "Repositorio: $REPO_DIR"
+echo "Revisa los cambios antes de subirlos a GitHub."
