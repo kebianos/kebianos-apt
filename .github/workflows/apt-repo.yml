@@ -53,18 +53,23 @@ jobs:
 
           # Evita publicar índices o firmas antiguos.
           rm -rf dists/penguin
-          mkdir -p dists/penguin/main/binary-all
+          # Un índice por arquitectura:
+          #   binary-all   -> solo los paquetes _all.deb
+          #   binary-amd64 -> los _amd64.deb y también los _all.deb
+          for arch in all amd64; do
+            dir="dists/penguin/main/binary-$arch"
+            mkdir -p "$dir"
 
-          dpkg-scanpackages --multiversion --arch all pool/main /dev/null \
-            > dists/penguin/main/binary-all/Packages
+            dpkg-scanpackages --multiversion --arch "$arch" pool/main /dev/null \
+              > "$dir/Packages"
 
-          if [[ ! -s dists/penguin/main/binary-all/Packages ]]; then
-            echo "ERROR: Packages quedó vacío. Revisa los .deb y su arquitectura." >&2
-            exit 1
-          fi
+            if [[ ! -s "$dir/Packages" ]]; then
+              echo "ERROR: Packages de $arch quedó vacío." >&2
+              exit 1
+            fi
 
-          gzip -n -9 -c dists/penguin/main/binary-all/Packages \
-            > dists/penguin/main/binary-all/Packages.gz
+            gzip -n -9 -c "$dir/Packages" > "$dir/Packages.gz"
+          done
 
       - name: Generate Release file with hashes
         run: |
@@ -78,7 +83,7 @@ jobs:
           Suite: penguin
           Codename: penguin
           Version: 1.0
-          Architectures: all
+          Architectures: all amd64
           Components: main
           Description: Official KebianOS APT repository
           Date: $(LC_ALL=C date -Ru)
@@ -93,7 +98,8 @@ jobs:
 
               printf '%s:\n' "$algorithm"
 
-              for file in main/binary-all/Packages main/binary-all/Packages.gz; do
+              # El * toma binary-all y binary-amd64
+              for file in main/binary-*/Packages{,.gz}; do
                 hash="$("$hash_cmd" "$file")"
                 hash="${hash%% *}"
                 size="$(wc -c < "$file")"
